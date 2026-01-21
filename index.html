@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>💐 Cek Kepribadian</title>
+
+<style>
+/* ===== GLOBAL ===== */
+body {
+    margin: 0;
+    background: #0f0f0f;
+    color: #eaeaea;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ===== CENTER CONTAINER ===== */
+.container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== TABLE ===== */
+table {
+    width: 100%;
+    max-width: 600px;
+    border-collapse: collapse;
+}
+
+td {
+    padding: 10px;
+    vertical-align: top;
+}
+
+input.name-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #333;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+}
+
+.penjelasan {
+    color: #aaa;
+    font-size: 14px;
+}
+
+/* ===== ROW ANIMATION ===== */
+tbody tr {
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+tbody tr.fade-out {
+    opacity: 0;
+    transform: translateY(-12px);
+}
+
+/* ===== HIDE SCROLLBAR ===== */
+body::-webkit-scrollbar { width: 0; }
+body { scrollbar-width: none; }
+
+/* ===== SINGLE WORD AUTO CAPTION ===== */
+#caption-container {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    min-height: 32px;
+    max-width: 60%;
+    font-size: 18px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+.caption-single {
+    opacity: 0;
+    transform: translateY(12px) scale(0.6);
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255,255,255,0.6);
+}
+
+.caption-single.show {
+    animation: popSingle 0.4s cubic-bezier(.25,1.6,.5,1) forwards;
+}
+
+@keyframes popSingle {
+    0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.6);
+    }
+    60% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1.25);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(0) scale(1);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<table id="tabel">
+<tbody>
+<tr>
+<td><input class="name-input" type="text" autofocus></td>
+<td class="penjelasan"></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div id="caption-container"></div>
+
+<script>
+const tbody = document.querySelector("#tabel tbody");
+const MAX_ROWS = 5;
+
+/* ===== POINT NAMA ===== */
+function hitungPoint(nama) {
+    let total = 0;
+    for (let c of nama.toLowerCase()) {
+        if (c >= 'a' && c <= 'z') total += c.charCodeAt(0) - 96;
+    }
+    return total;
+}
+
+/* ===== DATA ===== */
+const shortDesc = [
+    "kelihatannya santai tapi kepikiran",
+    "tenang di luar, rame di kepala",
+    "santai tapi mikir jauh",
+    "cuek tapi sadar sekitar",
+    "kalem tapi penuh pertimbangan"
+];
+
+const habits = [
+    "sering scroll tanpa sadar",
+    "suka bengong tiba-tiba",
+    "niat sebentar tapi kelamaan",
+    "kepikiran hal random",
+    "lupa tujuan awal"
+];
+
+const longDesc = [
+    "orang yang kelihatannya santai, tapi sebenarnya pikirannya aktif dan jarang benar-benar berhenti",
+    "tipe yang terlihat tenang, namun di dalam kepalanya penuh pertimbangan kecil",
+    "orang yang tampak sederhana, tapi cukup dalam saat memikirkan sesuatu",
+    "tipe yang tidak banyak bicara, tapi peka dengan sekitar",
+    "orang yang kalem, namun sangat sadar detail kecil"
+];
+
+const longHabit = [
+    "Kebiasaan kecil yang sering terjadi adalah membuka ponsel sebentar lalu tanpa sadar berlama-lama",
+    "Ada momen bengong singkat padahal pikirannya ke mana-mana",
+    "Sering berniat sebentar tapi malah keterusan",
+    "Kadang muncul pikiran random tanpa alasan jelas",
+    "Suka lupa tujuan awal karena fokus ke hal lain"
+];
+
+const cta = [
+    "Kalau penasaran, coba cek nama orang lain juga.",
+    "Tap layar dan coba nama berikutnya.",
+    "Coba masukkan nama lain sekarang.",
+    "Giliran nama lain, langsung saja.",
+    "Yuk cek nama selanjutnya."
+];
+
+/* ===== GENERATOR ===== */
+function generate(nama) {
+    const p = hitungPoint(nama);
+    return {
+        short: `${nama} itu ${shortDesc[p % 5]}, dan ${habits[Math.floor(p / 3) % 5]}.`,
+        long: `${nama} adalah ${longDesc[Math.floor(p / 5) % 5]}. ${longHabit[Math.floor(p / 7) % 5]}. ${cta[Math.floor(p / 11) % 5]}`
+    };
+}
+
+/* ===== TTS + SINGLE WORD CAPTION ===== */
+function speakWithCaption(text) {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+
+    const box = document.getElementById("caption-container");
+    box.innerHTML = "";
+
+    const words = text.split(" ");
+    let index = 0;
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "id-ID";
+    utter.rate = 0.95;
+
+    const tempo = Math.max(220, 550 / utter.rate);
+
+    const interval = setInterval(() => {
+        if (index >= words.length) return;
+
+        box.innerHTML = "";
+        const span = document.createElement("span");
+        span.className = "caption-single";
+        span.textContent = words[index];
+
+        box.appendChild(span);
+        span.offsetHeight;
+        span.classList.add("show");
+
+        index++;
+    }, tempo);
+
+    utter.onend = () => {
+        clearInterval(interval);
+        setTimeout(() => box.innerHTML = "", 400);
+    };
+
+    speechSynthesis.speak(utter);
+}
+
+/* ===== INPUT HANDLER ===== */
+function attachInput(input) {
+    input.addEventListener("keydown", e => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+
+        const tr = input.closest("tr");
+        const td = tr.querySelector(".penjelasan");
+        const nama = input.value.trim();
+        if (!nama) return;
+
+        const result = generate(nama);
+        td.textContent = result.short;
+        speakWithCaption(result.long);
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td><input class="name-input" type="text"></td>
+            <td class="penjelasan"></td>
+        `;
+        tbody.appendChild(row);
+
+        const rows = tbody.querySelectorAll("tr");
+        if (rows.length > MAX_ROWS) {
+            rows[0].classList.add("fade-out");
+            setTimeout(() => rows[0].remove(), 250);
+        }
+
+        const next = row.querySelector("input");
+        attachInput(next);
+        next.focus();
+    });
+}
+
+attachInput(document.querySelector(".name-input"));
+</script>
+
+</body>
+</html>
